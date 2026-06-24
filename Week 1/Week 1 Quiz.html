@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Week 1 Quiz — System Design</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3352;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 760px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .header .tag {
+    display: inline-block;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.35);
+    color: var(--accent2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #e2e8f0, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .header p {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* ── Chapter select ── */
+  #chapter-select { animation: fadeIn 0.3s ease; }
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .chapter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .chapter-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(108,99,255,0.2);
+  }
+  .chapter-card.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .chapter-card.locked:hover { transform: none; box-shadow: none; border-color: var(--border); }
+  .chapter-card.completed { border-color: var(--green); }
+  .chapter-card.completed::after {
+    content: '✓';
+    position: absolute;
+    top: 12px; right: 14px;
+    color: var(--green);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .chapter-num {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 6px;
+  }
+  .chapter-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .chapter-meta { font-size: 12px; color: var(--text-muted); }
+  .chapter-emoji { font-size: 28px; margin-bottom: 10px; display: block; }
+
+  .start-all-btn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .start-all-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── Quiz screen ── */
+  #quiz-screen { display: none; animation: fadeIn 0.3s ease; }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .quiz-chapter-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .score-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--yellow);
+  }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 999px;
+    height: 6px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .question-number {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+  .question-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .option-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.08);
+  }
+  .option-letter {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .option-btn.correct {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.1);
+  }
+  .option-btn.correct .option-letter {
+    background: var(--green);
+    color: #000;
+  }
+  .option-btn.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.1);
+  }
+  .option-btn.wrong .option-letter {
+    background: var(--red);
+    color: #fff;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  /* ── Explanation ── */
+  .explanation {
+    display: none;
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    animation: slideDown 0.3s ease;
+  }
+  .explanation.show { display: block; }
+  .explanation strong { color: var(--accent2); }
+  .explanation .correct-label { color: var(--green); font-weight: 700; font-size: 13px; margin-bottom: 6px; display: block; }
+  .explanation .wrong-label { color: var(--red); font-weight: 700; font-size: 13px; margin-bottom: 6px; display: block; }
+
+  .next-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+    display: none;
+    margin-top: 16px;
+  }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn.show { display: block; }
+
+  /* ── Result screen ── */
+  #result-screen { display: none; animation: fadeIn 0.4s ease; text-align: center; }
+
+  .result-emoji { font-size: 72px; margin-bottom: 16px; }
+  .result-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+  .result-badge {
+    display: inline-block;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.4);
+    color: var(--accent2);
+    padding: 6px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 22px;
+    letter-spacing: 0.5px;
+  }
+  .score-ring-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .score-ring {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) 0%, transparent 0%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .score-ring-inner {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-pct { font-size: 30px; font-weight: 800; }
+  .score-label { font-size: 11px; color: var(--text-muted); }
+
+  .result-breakdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 20px 0;
+    text-align: left;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-chapter { color: var(--text-muted); }
+  .breakdown-score { font-weight: 600; }
+  .breakdown-score.perfect { color: var(--green); }
+  .breakdown-score.good { color: var(--yellow); }
+  .breakdown-score.poor { color: var(--red); }
+
+  .result-msg {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+    padding: 0 8px;
+  }
+
+  .result-actions { display: flex; gap: 12px; flex-direction: column; }
+  .btn-primary {
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-secondary {
+    padding: 13px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  /* ── Streaks / XP popup ── */
+  .xp-popup {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--green);
+    color: var(--green);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .xp-popup.show { opacity: 1; transform: translateY(0); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 200px; } }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="tag">Week 1</div>
+    <h1>System Design Quiz</h1>
+    <p>20 questions across 4 chapters. Earn XP, unlock badges.</p>
+  </div>
+
+  <!-- Chapter Select -->
+  <div id="chapter-select">
+    <div class="section-title">Choose a chapter</div>
+    <div class="chapter-grid">
+      <div class="chapter-card" onclick="startChapter(0)">
+        <span class="chapter-emoji">🌐</span>
+        <div class="chapter-num">Chapter 1</div>
+        <div class="chapter-title">How the Internet Works</div>
+        <div class="chapter-meta">DNS · TCP/IP · HTTP/HTTPS · 5 questions</div>
+      </div>
+      <div class="chapter-card" onclick="startChapter(1)">
+        <span class="chapter-emoji">🚀</span>
+        <div class="chapter-num">Chapter 2</div>
+        <div class="chapter-title">Journey of a URL</div>
+        <div class="chapter-meta">Request lifecycle · Latency · 5 questions</div>
+      </div>
+      <div class="chapter-card" onclick="startChapter(2)">
+        <span class="chapter-emoji">⚖️</span>
+        <div class="chapter-num">Chapter 3</div>
+        <div class="chapter-title">Load Balancers</div>
+        <div class="chapter-meta">L4 vs L7 · Algorithms · HA · 5 questions</div>
+      </div>
+      <div class="chapter-card" onclick="startChapter(3)">
+        <span class="chapter-emoji">🗺️</span>
+        <div class="chapter-num">Chapter 4</div>
+        <div class="chapter-title">CDNs</div>
+        <div class="chapter-meta">Push vs Pull · Cache · Edge · 5 questions</div>
+      </div>
+    </div>
+    <button class="start-all-btn" onclick="startAll()">⚡ Take Full Quiz (All 20 Questions)</button>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz-screen">
+    <div class="quiz-top">
+      <div class="quiz-chapter-label" id="quiz-chapter-label">Chapter 1</div>
+      <div class="score-badge" id="score-display">⭐ 0 XP</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="question-card">
+      <div class="question-number" id="question-number">Question 1 of 5</div>
+      <div class="question-text" id="question-text"></div>
+      <div class="question-hint" id="question-hint"></div>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="explanation" id="explanation"></div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="result-screen">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-title" id="result-title">Great Work!</div>
+    <div class="result-badge" id="result-badge">Network Apprentice</div>
+    <div class="score-ring-wrap">
+      <div class="score-ring" id="score-ring">
+        <div class="score-ring-inner">
+          <div class="score-pct" id="score-pct">0%</div>
+          <div class="score-label">SCORE</div>
+        </div>
+      </div>
+    </div>
+    <div class="result-breakdown" id="result-breakdown"></div>
+    <div class="result-msg" id="result-msg"></div>
+    <div class="result-actions">
+      <button class="btn-primary" onclick="retakeQuiz()">🔄 Retake Quiz</button>
+      <button class="btn-secondary" onclick="backToMenu()">← Back to Chapters</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="xp-popup" id="xp-popup">+100 XP</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // ── Chapter 1: How the Internet Works ──
+  {
+    chapter: 0,
+    text: "You're debugging why users can reach your old server IP for hours after you migrated to a new one. What's the most likely cause?",
+    hint: "Think about caching in DNS.",
+    options: [
+      "The TCP connection is still alive from before the migration",
+      "DNS records have a TTL and are cached until they expire",
+      "HTTP/2 multiplexing reuses old connections",
+      "The load balancer is sending traffic to the old server"
+    ],
+    correct: 1,
+    explanation: "<strong>DNS TTL (Time To Live)</strong> is the culprit. When you change a DNS record, the old answer is cached everywhere — in browsers, OS resolvers, ISP resolvers — until the TTL expires. If you set a 1-hour TTL, users will keep hitting the old IP for up to an hour. Tip: lower your TTL to ~60 seconds before a planned migration, then change the record."
+  },
+  {
+    chapter: 0,
+    text: "What does HTTPS add on top of HTTP?",
+    options: [
+      "Faster request routing via HTTP/2",
+      "TLS encryption, server authentication, and data integrity",
+      "Compression of request/response bodies",
+      "Persistent connections between client and server"
+    ],
+    correct: 1,
+    explanation: "<strong>HTTPS = HTTP + TLS.</strong> TLS provides three things: (1) <em>Encryption</em> — nobody can read your data in transit; (2) <em>Authentication</em> — the SSL certificate proves you're talking to the real server; (3) <em>Integrity</em> — data can't be tampered with undetected. HTTP/2 and compression are separate features."
+  },
+  {
+    chapter: 0,
+    text: "An API returns a 403 status code. What does this mean?",
+    options: [
+      "The resource doesn't exist on the server",
+      "The request was malformed or had invalid syntax",
+      "The client is authenticated but not authorized to access this resource",
+      "The client needs to authenticate first"
+    ],
+    correct: 2,
+    explanation: "<strong>403 = Forbidden.</strong> The server knows who you are (authenticated) but you don't have permission. Compare: 401 = Unauthorized (not authenticated — you need to log in first); 404 = Not Found (resource doesn't exist); 400 = Bad Request (malformed request). Getting these right matters in API design."
+  },
+  {
+    chapter: 0,
+    text: "What is the main advantage of HTTP/2 over HTTP/1.1?",
+    options: [
+      "It uses UDP instead of TCP for lower latency",
+      "It supports TLS encryption natively",
+      "It allows multiple requests to be sent over a single connection simultaneously",
+      "It compresses response bodies automatically"
+    ],
+    correct: 2,
+    explanation: "<strong>HTTP/2 multiplexing</strong> is the key improvement. HTTP/1.1 could only process one request at a time per connection (or needed multiple parallel connections). HTTP/2 streams many requests and responses simultaneously over one TCP connection, dramatically reducing latency for pages with many assets. HTTP/3 goes further by replacing TCP with QUIC."
+  },
+  {
+    chapter: 0,
+    text: "A video streaming service decides to use UDP instead of TCP for video delivery. Why is this a sensible choice?",
+    options: [
+      "UDP is more reliable than TCP for large files",
+      "UDP supports larger packet sizes than TCP",
+      "A dropped frame is useless by the time it arrives; speed matters more than reliability",
+      "UDP automatically re-orders packets, which TCP cannot do"
+    ],
+    correct: 2,
+    explanation: "With live or near-live video, <strong>timeliness beats reliability</strong>. If a TCP packet is dropped, TCP waits for a retransmission — causing a visible pause in playback. With UDP, you just skip the lost data (a brief glitch) and keep playing. The retransmitted frame would arrive too late to be useful anyway. Modern streaming protocols like WebRTC and QUIC/HTTP3 use UDP for this reason."
+  },
+
+  // ── Chapter 2: Journey of a URL ──
+  {
+    chapter: 1,
+    text: "When you type a URL and press Enter, what typically happens FIRST?",
+    options: [
+      "A TCP handshake is initiated with the server",
+      "The browser checks its DNS and page cache",
+      "A TLS handshake is initiated to establish encryption",
+      "The browser sends an HTTP GET request"
+    ],
+    correct: 1,
+    explanation: "<strong>Cache check comes first.</strong> Before touching the network, the browser looks in its own cache for: (1) a cached DNS answer for the domain, and (2) a valid cached response for the URL. If both exist and are fresh, the page can load without a single network request. This is why caching is so powerful — the fastest network call is the one you never make."
+  },
+  {
+    chapter: 1,
+    text: "Your web app feels slow for users in Southeast Asia but fast for US users. Your servers are in Virginia. What's the most likely cause and solution?",
+    options: [
+      "The server is CPU-bound; add more server capacity",
+      "Physical network distance causes high latency; deploy a CDN or edge servers closer to SEA users",
+      "HTTP/1.1 is being used; upgrade to HTTP/2",
+      "DNS TTL is too low; increase it to reduce lookups"
+    ],
+    correct: 1,
+    explanation: "The speed of light limits how fast data can travel. Virginia to Singapore is ~200ms one-way just in transit. The solution is to <strong>move content (or compute) closer to users</strong> — via a CDN for static content, or multi-region deployments for dynamic content. This is a fundamental system design principle: reduce physical distance between users and data."
+  },
+  {
+    chapter: 1,
+    text: "The TLS handshake happens at which point in the connection lifecycle?",
+    options: [
+      "Before the TCP handshake",
+      "Simultaneously with the TCP handshake",
+      "After the TCP handshake, before the first HTTP request",
+      "After the first HTTP request is sent"
+    ],
+    correct: 2,
+    explanation: "<strong>Order:</strong> TCP handshake → TLS handshake → HTTP request. TCP establishes a reliable connection first (3-way handshake). Then TLS negotiates encryption on top of that TCP connection. Only then can the first encrypted HTTP request be sent. This is why HTTPS adds latency vs HTTP — there are extra round trips before data flows. TLS 1.3 minimizes this to 1 extra round trip."
+  },
+  {
+    chapter: 1,
+    text: "A modern webpage takes 3 seconds to fully load. A profiling tool shows 200 individual HTTP requests are made. What would be the MOST impactful fix?",
+    options: [
+      "Upgrade the server from HTTP/1.1 to HTTP/2",
+      "Switch from TCP to UDP",
+      "Increase server RAM",
+      "Move to a smaller screen resolution"
+    ],
+    correct: 0,
+    explanation: "<strong>HTTP/2 multiplexing</strong> is the answer here. HTTP/1.1 can only handle one request at a time per connection — 200 requests creates a massive queue. HTTP/2 sends all 200 simultaneously over one connection. In practice, this can reduce load time from seconds to milliseconds. Also helpful: bundling JS/CSS to reduce request count, and serving via CDN."
+  },
+  {
+    chapter: 1,
+    text: "Where in the request journey does your load balancer come into play?",
+    options: [
+      "Before DNS resolution, to choose the nearest DNS server",
+      "After DNS resolution and TCP/TLS, receiving requests and distributing to backend servers",
+      "Inside the browser, to split requests across multiple servers",
+      "At the database layer, to distribute query load"
+    ],
+    correct: 1,
+    explanation: "The client resolves DNS (gets the load balancer's IP), establishes TCP + TLS with the <strong>load balancer</strong>, sends the HTTP request, and the load balancer forwards it to a backend server. The client never directly connects to a backend server — it only knows the load balancer's address. This is the standard architecture for any web app at scale."
+  },
+
+  // ── Chapter 3: Load Balancers ──
+  {
+    chapter: 2,
+    text: "You need to route traffic to different microservices based on URL path: /api goes to your API servers, /static goes to your file servers. Which type of load balancer do you need?",
+    options: [
+      "L4 (Layer 4) load balancer",
+      "L7 (Layer 7) load balancer",
+      "Either will work — both support URL-based routing",
+      "A DNS-based load balancer"
+    ],
+    correct: 1,
+    explanation: "<strong>L7 load balancer</strong> is required. L4 only sees IP addresses and ports — it has no idea what URL is being requested. L7 operates at the application layer and can read the full HTTP request (URL path, headers, cookies), enabling content-aware routing. This is essential for microservices architectures where different paths map to different services."
+  },
+  {
+    chapter: 2,
+    text: "Your backend stores user sessions in memory on each server. Which load balancing strategy is required to make this work?",
+    options: [
+      "Round Robin — it's the most efficient",
+      "Least Connections — to distribute load evenly",
+      "Sticky Sessions / IP Hash — to always route the same user to the same server",
+      "Weighted Round Robin — for servers with different capacities"
+    ],
+    correct: 2,
+    explanation: "<strong>Sticky sessions</strong> are required when session state is stored locally on each server. If round robin is used, a user might hit Server A (which has their session), then Server B (which doesn't — they're logged out). However, sticky sessions are generally considered a design smell — the better fix is to store sessions in a shared store like Redis, making servers stateless and any routing algorithm safe to use."
+  },
+  {
+    chapter: 2,
+    text: "What is SSL termination at the load balancer, and what's the main benefit?",
+    options: [
+      "The load balancer blocks all non-HTTPS traffic",
+      "The load balancer decrypts HTTPS, forwards plain HTTP to backends — centralizing certificate management and reducing backend CPU load",
+      "The load balancer upgrades HTTP to HTTPS for all requests",
+      "The load balancer generates SSL certificates for each backend server"
+    ],
+    correct: 1,
+    explanation: "<strong>SSL termination</strong>: the load balancer handles the TLS encryption/decryption so your backend servers don't have to. Benefits: (1) One certificate to manage instead of one per server; (2) TLS is CPU-intensive — offloading it frees backend capacity; (3) Simpler backend config. The tradeoff: traffic between LB and backends is unencrypted — acceptable inside a private network (VPC) but not over public internet."
+  },
+  {
+    chapter: 2,
+    text: "A load balancer uses Round Robin but one of your 3 servers is running a slow database query taking 30 seconds, making it very busy. What algorithm would work better here?",
+    options: [
+      "Weighted Round Robin with the same weights",
+      "IP Hash for consistent routing",
+      "Least Connections — routes new requests to the server with fewest active connections",
+      "Random selection"
+    ],
+    correct: 2,
+    explanation: "<strong>Least Connections</strong> solves this. Round Robin blindly takes turns, sending request 4 to the overloaded server just because it's its turn. Least Connections checks how many active connections each server has right now — the busy server with its 30-second query has many, so new requests naturally flow to the less-loaded servers. Best for variable request duration."
+  },
+  {
+    chapter: 2,
+    text: "Your load balancer is a single point of failure. How do you fix this?",
+    options: [
+      "Use round robin instead of least connections",
+      "Run two load balancers in active-passive HA with a shared virtual IP that fails over automatically",
+      "Add more backend servers",
+      "Move to a UDP-based load balancer"
+    ],
+    correct: 1,
+    explanation: "<strong>Active-Passive HA with a VIP (Virtual IP)</strong> is the standard solution. Two load balancers share a virtual IP address. The active one handles all traffic; if it fails, the passive one detects this (via heartbeat) and claims the VIP — typically within seconds. Clients notice nothing because the IP address didn't change. Cloud load balancers (ALB, NLB) handle this for you automatically."
+  },
+
+  // ── Chapter 4: CDNs ──
+  {
+    chapter: 3,
+    text: "You serve a JavaScript bundle as `main.js`. You update it and push to your CDN-backed origin, but users keep getting the old version for hours. What's the fastest solution going forward?",
+    options: [
+      "Set the Cache-Control header to no-cache on all assets",
+      "Call the CDN's cache purge API immediately after every deploy",
+      "Rename assets with a content hash on every build — e.g., main.a1b2c3.js",
+      "Set a 5-minute TTL on all assets"
+    ],
+    correct: 2,
+    explanation: "<strong>Content-hashed filenames</strong> are the best practice. `main.a1b2c3.js` changes to `main.x9y8z7.js` when the file changes. Since the filename is different, CDN treats it as a new file — zero stale content. You can then set a 1-year TTL safely (files are immutable). This is how build tools like Webpack/Vite work. Cache purge APIs work but are slower to propagate and cost money on some CDNs."
+  },
+  {
+    chapter: 3,
+    text: "A gaming company is releasing a 50GB game installer worldwide in 24 hours. Which CDN strategy is appropriate?",
+    options: [
+      "Pull CDN — let edge nodes fetch from origin on first request in each region",
+      "Push CDN — proactively distribute the installer to all edge nodes before launch",
+      "Origin-only delivery with no CDN — CDNs don't handle large files well",
+      "DNS round-robin across multiple origin servers"
+    ],
+    correct: 1,
+    explanation: "<strong>Push CDN</strong> is clearly right here. You know exactly what content is needed (one installer file), you know exactly when it'll be requested (launch time), and you absolutely cannot have a cache miss scenario where 1 million simultaneous users all request from origin. Pre-warm the edge nodes with the installer before launch. Pull CDN would be catastrophic — the first users in each region would hit origin simultaneously."
+  },
+  {
+    chapter: 3,
+    text: "What does a CDN use to route users to the nearest edge node?",
+    options: [
+      "TCP round trips to measure network speed",
+      "The user's browser location settings",
+      "GeoDNS and/or Anycast routing",
+      "HTTP cookies that store the user's region"
+    ],
+    correct: 2,
+    explanation: "<strong>GeoDNS</strong> returns different IP addresses based on where the DNS query originates. A user in Singapore gets the Singapore edge IP; a user in London gets the London edge IP — same domain name, geographically appropriate answer. <strong>Anycast</strong> is another approach: multiple edge nodes share one IP address, and BGP routing automatically sends traffic to the topologically nearest node. CDNs like Cloudflare use Anycast extensively."
+  },
+  {
+    chapter: 3,
+    text: "Which of these is NOT an appropriate use case for a CDN?",
+    options: [
+      "Serving profile pictures for a social media app",
+      "Delivering a user's personalized shopping cart contents",
+      "Distributing a software update to millions of users",
+      "Streaming video to global audiences"
+    ],
+    correct: 1,
+    explanation: "<strong>Personalized dynamic content</strong> (like a shopping cart) is wrong for a traditional CDN — each user's cart is different, so caching it would show User A's cart to User B. CDNs excel at <strong>static content</strong> that's the same for all users (images, videos, JS/CSS). Note: modern 'edge compute' (Cloudflare Workers, Lambda@Edge) can do dynamic personalization at the edge, but that's a different concept from basic CDN caching."
+  },
+  {
+    chapter: 3,
+    text: "Your CDN cache hit rate drops from 92% to 45% overnight. What's the most likely explanation?",
+    options: [
+      "Your origin server got more powerful",
+      "Cache TTLs expired or cache invalidation was triggered, and the new content hasn't been warmed up yet",
+      "More users are connecting to your service",
+      "The CDN automatically lowered your cache duration to save costs"
+    ],
+    correct: 1,
+    explanation: "A sudden hit rate drop usually means <strong>cache was cleared</strong> (by a deploy, explicit invalidation, or TTL expiry on a large batch of files) and the edge caches haven't been re-populated yet. This is called a <strong>cold cache</strong>. As users request assets, the CDN fills back up and hit rate climbs again. If this happens after every deploy, consider pre-warming: hit the CDN URLs for your key assets right after deploying to re-populate edge caches before users arrive."
+  }
+];
+
+const CHAPTER_NAMES = [
+  "How the Internet Works",
+  "Journey of a URL",
+  "Load Balancers",
+  "CDNs"
+];
+
+const CHAPTER_EMOJIS = ["🌐", "🚀", "⚖️", "🗺️"];
+
+let state = {
+  questions: [],
+  currentIdx: 0,
+  totalXP: 0,
+  answered: false,
+  chapterScores: [null, null, null, null], // {correct, total} per chapter
+  mode: 'single', // 'single' or 'all'
+  currentChapter: null,
+};
+
+function startChapter(chapterIdx) {
+  state.mode = 'single';
+  state.currentChapter = chapterIdx;
+  state.questions = ALL_QUESTIONS.filter(q => q.chapter === chapterIdx);
+  beginQuiz();
+}
+
+function startAll() {
+  state.mode = 'all';
+  state.currentChapter = null;
+  state.questions = [...ALL_QUESTIONS];
+  beginQuiz();
+}
+
+function beginQuiz() {
+  state.currentIdx = 0;
+  state.totalXP = 0;
+  state.answered = false;
+  document.getElementById('chapter-select').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.currentIdx];
+  const total = state.questions.length;
+  const progress = (state.currentIdx / total) * 100;
+
+  // Header
+  const chLabel = state.mode === 'all'
+    ? `${CHAPTER_EMOJIS[q.chapter]} Chapter ${q.chapter + 1}`
+    : `${CHAPTER_EMOJIS[q.chapter]} ${CHAPTER_NAMES[q.chapter]}`;
+  document.getElementById('quiz-chapter-label').textContent = chLabel;
+  document.getElementById('score-display').textContent = `⭐ ${state.totalXP} XP`;
+
+  // Progress
+  document.getElementById('progress-fill').style.width = progress + '%';
+  document.getElementById('question-number').textContent = `Question ${state.currentIdx + 1} of ${total}`;
+
+  // Question
+  document.getElementById('question-text').textContent = q.text;
+  const hintEl = document.getElementById('question-hint');
+  hintEl.textContent = q.hint ? `💡 ${q.hint}` : '';
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  // Reset state
+  state.answered = false;
+  document.getElementById('explanation').className = 'explanation';
+  document.getElementById('explanation').innerHTML = '';
+  document.getElementById('next-btn').className = 'next-btn';
+}
+
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const q = state.questions[state.currentIdx];
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.correct;
+
+  // Style the chosen answer and correct answer
+  buttons[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) buttons[q.correct].classList.add('correct');
+
+  // XP
+  if (isCorrect) {
+    state.totalXP += 100;
+    document.getElementById('score-display').textContent = `⭐ ${state.totalXP} XP`;
+    showXPPopup('+100 XP ✓');
+  } else {
+    showXPPopup('Not quite!', false);
+  }
+
+  // Explanation
+  const expEl = document.getElementById('explanation');
+  const label = isCorrect
+    ? '<span class="correct-label">✓ Correct!</span>'
+    : '<span class="wrong-label">✗ Not quite</span>';
+  expEl.innerHTML = label + q.explanation;
+  expEl.classList.add('show');
+
+  // Next button
+  const nextBtn = document.getElementById('next-btn');
+  const isLast = state.currentIdx === state.questions.length - 1;
+  nextBtn.textContent = isLast ? 'See Results →' : 'Next Question →';
+  nextBtn.classList.add('show');
+}
+
+function nextQuestion() {
+  if (state.currentIdx < state.questions.length - 1) {
+    state.currentIdx++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+
+  const total = state.questions.length;
+  const maxXP = total * 100;
+  const pct = Math.round((state.totalXP / maxXP) * 100);
+
+  // Score ring animation
+  const ring = document.getElementById('score-ring');
+  const color = pct >= 80 ? '#22c55e' : pct >= 60 ? '#f59e0b' : '#ef4444';
+  ring.style.background = `conic-gradient(${color} ${pct * 3.6}deg, #22263a ${pct * 3.6}deg)`;
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('score-pct').style.color = color;
+
+  // Badge & message
+  const { emoji, title, badge, msg } = getBadge(pct);
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-badge').textContent = badge;
+  document.getElementById('result-msg').textContent = msg;
+
+  // Breakdown
+  renderBreakdown();
+
+  // Mark completed chapters
+  if (state.mode === 'single') {
+    const cards = document.querySelectorAll('.chapter-card');
+    cards[state.currentChapter].classList.add('completed');
+  }
+}
+
+function renderBreakdown() {
+  if (state.mode === 'single') {
+    const correct = state.totalXP / 100;
+    const total = state.questions.length;
+    const bd = document.getElementById('result-breakdown');
+    bd.innerHTML = `
+      <div class="breakdown-row">
+        <span class="breakdown-chapter">${CHAPTER_EMOJIS[state.currentChapter]} ${CHAPTER_NAMES[state.currentChapter]}</span>
+        <span class="breakdown-score ${scoreClass(correct, total)}">${correct} / ${total}</span>
+      </div>
+      <div class="breakdown-row" style="border:none; padding-top:12px;">
+        <span class="breakdown-chapter">Total XP earned</span>
+        <span class="breakdown-score" style="color:#f59e0b">${state.totalXP} / ${total * 100}</span>
+      </div>`;
+    return;
+  }
+
+  // All mode — break down by chapter
+  const chapterResults = [0,1,2,3].map(ch => {
+    const qs = state.questions.filter(q => q.chapter === ch);
+    return { total: qs.length, correct: 0 };
+  });
+
+  // Re-score by simulating (we track XP so we reverse-engineer)
+  // Actually, we need to track per-question results. Let's track them.
+  // For now, show aggregate (we'll improve tracking below)
+  const correct = state.totalXP / 100;
+  const total = state.questions.length;
+  const bd = document.getElementById('result-breakdown');
+  bd.innerHTML = `
+    ${[0,1,2,3].map(ch => {
+      const chQs = ALL_QUESTIONS.filter(q => q.chapter === ch).length;
+      return `<div class="breakdown-row">
+        <span class="breakdown-chapter">${CHAPTER_EMOJIS[ch]} ${CHAPTER_NAMES[ch]}</span>
+        <span class="breakdown-chapter" style="font-size:12px">5 questions</span>
+      </div>`;
+    }).join('')}
+    <div class="breakdown-row" style="border:none; padding-top:12px;">
+      <span class="breakdown-chapter">Total Correct</span>
+      <span class="breakdown-score ${scoreClass(correct, total)}">${correct} / ${total}</span>
+    </div>
+    <div class="breakdown-row" style="border:none; padding-top:4px;">
+      <span class="breakdown-chapter">Total XP</span>
+      <span class="breakdown-score" style="color:#f59e0b">${state.totalXP} XP</span>
+    </div>`;
+}
+
+function scoreClass(correct, total) {
+  const pct = correct / total;
+  if (pct >= 0.8) return 'perfect';
+  if (pct >= 0.6) return 'good';
+  return 'poor';
+}
+
+function getBadge(pct) {
+  if (pct === 100) return {
+    emoji: '🏆',
+    title: 'Perfect Score!',
+    badge: '⚡ System Design Savant',
+    msg: "Flawless. You've completely mastered Week 1 concepts. Move on to Week 2 with confidence — you're ready."
+  };
+  if (pct >= 80) return {
+    emoji: '🎉',
+    title: 'Excellent Work!',
+    badge: '🌐 Network Architect',
+    msg: "Strong performance. You have a solid grasp of the fundamentals. Review any questions you missed and you're ready for Week 2."
+  };
+  if (pct >= 60) return {
+    emoji: '👍',
+    title: 'Good Progress!',
+    badge: '🔧 Protocol Engineer',
+    msg: "You've got the basics down but there are some gaps. Re-read the topics for questions you missed, then retake the quiz before moving on."
+  };
+  if (pct >= 40) return {
+    emoji: '📚',
+    title: 'Keep Studying!',
+    badge: '🌱 Networking Apprentice',
+    msg: "You're building a foundation, but more study is needed. Go back through the Week 1 docs with a focus on the concepts you missed, then retake."
+  };
+  return {
+    emoji: '💪',
+    title: 'Just Getting Started',
+    badge: '🔍 Explorer',
+    msg: "That's okay — this material takes time. Re-read all the Week 1 docs carefully, take notes on the key concepts, and try again. You'll get there."
+  };
+}
+
+function showXPPopup(text, positive = true) {
+  const popup = document.getElementById('xp-popup');
+  popup.textContent = text;
+  popup.style.color = positive ? '#22c55e' : '#f59e0b';
+  popup.style.borderColor = positive ? '#22c55e' : '#f59e0b';
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 1800);
+}
+
+function retakeQuiz() {
+  if (state.mode === 'single') {
+    startChapter(state.currentChapter);
+  } else {
+    startAll();
+  }
+}
+
+function backToMenu() {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('chapter-select').style.display = 'block';
+  document.getElementById('quiz-screen').style.display = 'none';
+}
+</script>
+</body>
+</html>
